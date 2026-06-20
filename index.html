@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEMA INTEGRADO DE DESPACHO 911 - COLOMBIA</title>
+    <!-- Leaflet CSS para Mapas -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <!-- Estilos de la aplicación -->
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+    <!-- PANTALLA DE LOGIN -->
+    <div id="login-screen">
+        <div class="login-container">
+            <div class="login-header">
+                <!-- Logo institucional (Personalizable) -->
+                <img id="login-logo" src="https://upload.wikimedia.org/wikipedia/commons/e/e3/Escudo_de_la_Polic%C3%ADa_Nacional_de_Colombia.svg" alt="Escudo Policía Nacional" class="custom-logo">
+                <h2 id="login-system-title">DESPACHO 911 COLOMBIA</h2>
+                <p>Centro de Control e Información Policial y de Emergencias</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-username">Usuario Institucional</label>
+                    <input type="text" id="login-username" class="form-control" placeholder="Escriba su usuario de funcionario" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Contraseña</label>
+                    <input type="password" id="login-password" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+                </div>
+                <div class="form-group">
+                    <label for="login-role">Rol / Departamento</label>
+                    <select id="login-role" class="form-select" required>
+                        <option value="taker">Contestador de Línea (Llamadas 911)</option>
+                        <option value="dispatcher">Radio Operador (Despachador de Unidades)</option>
+                        <option value="supervisor">Coordinador de Emergencias / Supervisor</option>
+                        <option value="admin">Administrador del Sistema</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Autenticar Funcionario</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- CABECERA PRINCIPAL (HEADER) -->
+    <header id="app-header">
+        <div class="header-left">
+            <img id="app-logo" src="https://upload.wikimedia.org/wikipedia/commons/e/e3/Escudo_de_la_Polic%C3%ADa_Nacional_de_Colombia.svg" alt="Logo Institucional" class="custom-logo">
+            <h1 id="app-system-title">SISTEMA INTEGRADO DE DESPACHO 911 - COLOMBIA</h1>
+            <span id="connection-status" class="connection-badge">MODO LOCAL</span>
+        </div>
+        <div class="header-right">
+            <div class="operator-info">
+                Funcionario: <span id="header-user-name">Cargando...</span> | 
+                Indicativo: <span id="header-user-code">Cargando...</span> | 
+                Rol: <span id="header-user-role" style="text-transform: uppercase;">Cargando...</span>
+            </div>
+            <div class="system-clock" id="system-clock">00:00:00</div>
+        </div>
+    </header>
+
+    <!-- NAVEGACIÓN ENTRE MÓDULOS -->
+    <nav id="app-nav">
+        <div class="nav-tab active" data-target="page-dispatch">Consola de Despacho 911</div>
+        <div class="nav-tab" data-target="page-stats">Estadísticas en Tiempo Real</div>
+        <div class="nav-tab" data-target="page-whatsapp">Despacho WhatsApp Web</div>
+        <div class="nav-tab" data-target="page-settings" id="nav-settings-tab">Ajustes Avanzados</div>
+        <div class="nav-tab logout-tab" id="btn-logout">Cerrar Sesión</div>
+    </nav>
+
+    <!-- ÁREA DE CONTENIDO -->
+    <main id="app-content">
+
+        <!-- PÁGINA 1: CONSOLA DE DESPACHO -->
+        <div id="page-dispatch" class="subpage active">
+            <div class="dispatch-grid">
+                
+                <!-- PANEL IZQUIERDO: REGISTRO DE INCIDENTE -->
+                <div class="dispatch-panel">
+                    <div class="panel-header">
+                        <span>Registro de Emergencia / Ficha 911</span>
+                        <span class="badge" id="lbl-incident-number">Inc # -</span>
+                    </div>
+                    <div class="panel-content">
+                        
+                        <!-- Sección Ubicación (QTH) -->
+                        <h4 style="font-size: 0.8rem; text-transform: uppercase; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; margin-bottom: 10px; color: var(--text-secondary);">1. Ubicación de la Emergencia (QTH)</h4>
+                        
+                        <div class="form-row-2-1">
+                            <div class="form-label-inline">
+                                <label for="inc-via-tipo">Vía Principal (Colombia)</label>
+                                <select id="inc-via-tipo" class="form-select">
+                                    <option value="Calle">Calle (CL)</option>
+                                    <option value="Carrera" selected>Carrera (KR)</option>
+                                    <option value="Avenida">Avenida (AV)</option>
+                                    <option value="Diagonal">Diagonal (DG)</option>
+                                    <option value="Transversal">Transversal (TV)</option>
+                                    <option value="Circular">Circular (CC)</option>
+                                    <option value="Autopista">Autopista</option>
+                                </select>
+                            </div>
+                            <div class="form-label-inline">
+                                <label for="inc-via-num">Nomenclatura / Vía</label>
+                                <input type="text" id="inc-via-num" class="form-control" placeholder="Ej. 45" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-label-inline">
+                                <label for="inc-via-cruce">Placa / Altura Cruce</label>
+                                <input type="text" id="inc-via-cruce" class="form-control" placeholder="Ej. # 26 - 15" required>
+                            </div>
+                            <div class="form-label-inline">
+                                <label for="inc-barrio">Barrio / Comuna</label>
+                                <input type="text" id="inc-barrio" class="form-control" placeholder="Ej. Chapinero" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-label-inline">
+                                <label for="inc-ciudad">Ciudad / Municipio</label>
+                                <select id="inc-ciudad" class="form-select">
+                                    <!-- Se poblará dinámicamente con las ciudades colombianas -->
+                                </select>
+                            </div>
+                            <div class="form-label-inline">
+                                <label for="inc-referencia">Lugar / Punto Referencia</label>
+                                <input type="text" id="inc-referencia" class="form-control" placeholder="Ej. Frente a Estación Transmilenio">
+                            </div>
+                        </div>
+
+                        <div class="form-row" style="margin-bottom: 15px;">
+                            <button type="button" id="btn-validate-address" class="btn btn-secondary" style="width: 100%; font-size: 0.8rem; padding: 6px;">Validar Dirección en Mapa</button>
+                        </div>
+
+                        <!-- Sección Reportante (RP) -->
+                        <h4 style="font-size: 0.8rem; text-transform: uppercase; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; margin-bottom: 10px; color: var(--text-secondary);">2. Datos del Reportante (RP)</h4>
+                        
+                        <div class="form-row">
+                            <div class="form-label-inline">
+                                <label for="inc-rp-name">Nombre Denunciante</label>
+                                <input type="text" id="inc-rp-name" class="form-control" placeholder="Ej. Juan Pérez" required>
+                            </div>
+                            <div class="form-label-inline">
+                                <label for="inc-rp-phone">Teléfono / Celular</label>
+                                <input type="text" id="inc-rp-phone" class="form-control" placeholder="Ej. 3001234567" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row-3">
+                            <div class="form-label-inline">
+                                <label for="inc-alarm-company">Emp. Alarma</label>
+                                <select id="inc-alarm-company" class="form-select">
+                                    <option value="Ninguna">Ninguna</option>
+                                    <option value="Prosegur">Prosegur</option>
+                                    <option value="Securitas">Securitas</option>
+                                    <option value="G4S">G4S</option>
+                                    <option value="Vigilancia Privada">Vigilancia Privada</option>
+                                </select>
+                            </div>
+                            <div class="form-label-inline">
+                                <label for="inc-priority">Prioridad</label>
+                                <select id="inc-priority" class="form-select">
+                                    <option value="1">1 - Crítica</option>
+                                    <option value="2" selected>2 - Alta</option>
+                                    <option value="3">3 - Media</option>
+                                    <option value="4">4 - Baja</option>
+                                </select>
+                            </div>
+                            <div class="form-label-inline" style="justify-content: center; align-items: center;">
+                                <label for="inc-repeated" style="margin-bottom: 5px;">¿Repetido?</label>
+                                <input type="checkbox" id="inc-repeated" style="width: 18px; height: 18px; cursor: pointer;">
+                            </div>
+                        </div>
+
+                        <!-- Detalle Evento -->
+                        <h4 style="font-size: 0.8rem; text-transform: uppercase; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; margin-bottom: 10px; color: var(--text-secondary);">3. Clasificación e Información del Incidente</h4>
+                        
+                        <div class="form-row">
+                            <div class="form-label-inline code-search-box">
+                                <label for="inc-code-input">Código de Evento (9-xx)</label>
+                                <input type="text" id="inc-code-input" class="form-control" placeholder="Buscar código o nombre..." autocomplete="off">
+                                <input type="hidden" id="inc-code-value">
+                                <div class="code-suggestions" id="code-suggestions"></div>
+                            </div>
+                            <div class="form-label-inline">
+                                <label for="inc-weapon">Presencia de Armas</label>
+                                <select id="inc-weapon" class="form-select">
+                                    <option value="Ninguna" selected>Ninguna / Sin Reporte</option>
+                                    <option value="Arma de Fuego">Arma de Fuego</option>
+                                    <option value="Arma Blanca">Arma Blanca / Cortopunzante</option>
+                                    <option value="Objetos Contundentes">Objetos Contundentes</option>
+                                    <option value="Explosivos">Explosivos</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-label-inline" style="margin-bottom: 10px;">
+                            <label for="inc-description">Novedad Telefónica (Descripción Ampliada)</label>
+                            <textarea id="inc-description" class="form-control" rows="3" placeholder="Detalle la emergencia observada o comunicada por el alertante..." required></textarea>
+                        </div>
+
+                        <div class="form-label-inline" style="margin-bottom: 15px;">
+                            <label style="margin-bottom: 5px;">Agencias de Despacho Requeridas</label>
+                            <div style="display: flex; flex-wrap: wrap; gap: 15px; background: var(--bg-input); padding: 8px; border-radius: 3px; border: 1px solid var(--border-color);">
+                                <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: bold; color: #a3e635; cursor: pointer;">
+                                    <input type="checkbox" id="agency-ponal" checked> PONAL (Policía)
+                                </label>
+                                <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: bold; color: #f87171; cursor: pointer;">
+                                    <input type="checkbox" id="agency-bomberos"> Bomberos
+                                </label>
+                                <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: bold; color: #22d3ee; cursor: pointer;">
+                                    <input type="checkbox" id="agency-crue"> CRUE (Médicos)
+                                </label>
+                                <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: bold; color: #fbbf24; cursor: pointer;">
+                                    <input type="checkbox" id="agency-transit"> Tránsito
+                                </label>
+                                <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: bold; color: #f97316; cursor: pointer;">
+                                    <input type="checkbox" id="agency-civil"> Def. Civil
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Sección Vehículo (Opcional) -->
+                        <h4 style="font-size: 0.8rem; text-transform: uppercase; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; margin-bottom: 10px; color: var(--text-secondary);">4. Vehículo Involucrado (Opcional)</h4>
+                        <div class="form-row-3">
+                            <div class="form-label-inline">
+                                <label for="inc-veh-plate">Placa</label>
+                                <input type="text" id="inc-veh-plate" class="form-control" placeholder="Ej. ABC123">
+                            </div>
+                            <div class="form-label-inline">
+                                <label for="inc-veh-make">Marca</label>
+                                <input type="text" id="inc-veh-make" class="form-control" placeholder="Ej. Chevrolet">
+                            </div>
+                            <div class="form-label-inline">
+                                <label for="inc-veh-model">Modelo / Año</label>
+                                <input type="text" id="inc-veh-model" class="form-control" placeholder="Ej. Sail / 2018">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-label-inline">
+                                <label for="inc-veh-color">Color</label>
+                                <input type="text" id="inc-veh-color" class="form-control" placeholder="Ej. Blanco">
+                            </div>
+                            <div class="form-label-inline">
+                                <label for="inc-veh-vin">Chasis / VIN</label>
+                                <input type="text" id="inc-veh-vin" class="form-control" placeholder="Número serial...">
+                            </div>
+                        </div>
+
+                    </div>
+                    <!-- Botonera de Acción Ficha -->
+                    <div class="panel-footer-actions">
+                        <button type="button" id="btn-save-incident" class="btn-panel btn-manage">Gestionar y Despachar</button>
+                        <button type="button" id="btn-transfer-incident" class="btn-panel btn-transfer">Derivar a Salud 125</button>
+                        <button type="button" id="btn-cancel-incident" class="btn-panel btn-non-emerg">No constituye Emer.</button>
+                        <button type="button" id="btn-clear-form" class="btn-panel btn-clear">Borrar Ficha</button>
+                    </div>
+                </div>
+
+                <!-- PANEL CENTRAL: MAPA E HISTORIAL -->
+                <div class="center-column">
+                    <!-- Mapa Leaflet -->
+                    <div class="dispatch-panel">
+                        <div class="panel-header">
+                            <span>Localización Cartográfica Satelital</span>
+                            <button id="btn-open-external-map" class="btn btn-secondary btn-small" style="width:auto; padding: 2px 10px;">Abrir en Google Maps</button>
+                        </div>
+                        <div class="map-container">
+                            <div id="dispatch-map" style="width: 100%; height: 100%;"></div>
+                            <div class="map-overlay-coords" id="map-coordinates">Lat: --.----, Lon: --.----</div>
+                        </div>
+                    </div>
+
+                    <!-- Historial del Lugar y Llamadas Recientes -->
+                    <div class="dispatch-panel" style="overflow: hidden;">
+                        <div class="panel-header">
+                            <span>Historial de Incidentes en este QTH / Reportante</span>
+                        </div>
+                        <div class="panel-content" style="padding: 0; display: flex; flex-direction: column; height: 100%;">
+                            <div class="history-table-container">
+                                <table class="table-custom" id="table-location-history">
+                                    <thead>
+                                        <tr>
+                                            <th>Fecha/Hora</th>
+                                            <th>Tipo Evento</th>
+                                            <th>Dirección (QTH)</th>
+                                            <th>Reportante</th>
+                                            <th>Estado / Cierre</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Historial se carga dinámicamente -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL DERECHO: DESPACHO DE UNIDADES E INCIDENTES PENDIENTES -->
+                <div class="right-column">
+                    
+                    <!-- Estado de Unidades Activas -->
+                    <div class="dispatch-panel">
+                        <div class="panel-header">
+                            <span>Estado de Unidades en Servicio (Códigos 5-xx)</span>
+                        </div>
+                        <div class="panel-content" style="padding:0; overflow-y:auto;">
+                            <table class="table-custom" id="table-units-status">
+                                <thead>
+                                    <tr>
+                                        <th>Unidad</th>
+                                        <th>Agencia</th>
+                                        <th>Estado (5-xx)</th>
+                                        <th>Cuadrante</th>
+                                        <th>Inc #</th>
+                                        <th>Cronómetro</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Las unidades activas se cargan aquí -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Incidentes Pendientes / Activos -->
+                    <div class="dispatch-panel">
+                        <div class="panel-header">
+                            <span>Cola de Emergencias Activas / Pendientes</span>
+                            <span class="badge" id="lbl-pending-count" style="background-color: var(--color-priority-1);">0 Activas</span>
+                        </div>
+                        <div class="panel-content" style="padding:0; overflow-y:auto;">
+                            <table class="table-custom" id="table-active-incidents">
+                                <thead>
+                                    <tr>
+                                        <th>Inc #</th>
+                                        <th>Hora</th>
+                                        <th>Código</th>
+                                        <th>Ubicación (QTH)</th>
+                                        <th>Prioridad</th>
+                                        <th>Unidades</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Los incidentes activos se cargan aquí -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+        <!-- PÁGINA 2: ESTADÍSTICAS EN TIEMPO REAL -->
+        <div id="page-stats" class="subpage">
+            <h2 style="font-size: 1.2rem; text-transform: uppercase; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; margin-bottom: 20px; color: var(--text-primary);">
+                Tablero Ejecutivo de Rendimiento Operativo (Métricas en Tiempo Real)
+            </h2>
+            
+            <div class="stats-header-row">
+                <div class="kpi-card critical">
+                    <h3>Emergencias Activas</h3>
+                    <div class="number" id="stat-active-emergencies">0</div>
+                    <div class="trend">En atención en calle</div>
+                </div>
+                <div class="kpi-card">
+                    <h3>Emergencias Despachadas</h3>
+                    <div class="number" id="stat-dispatched-emergencies">0</div>
+                    <div class="trend">Unidades asignadas y en ruta</div>
+                </div>
+                <div class="kpi-card warning">
+                    <h3>Incidentes Duplicados</h3>
+                    <div class="number" id="stat-duplicate-reports">0</div>
+                    <div class="trend">Filtrados en el sistema</div>
+                </div>
+                <div class="kpi-card">
+                    <h3>Total Registros de Llamadas</h3>
+                    <div class="number" id="stat-total-calls">0</div>
+                    <div class="trend">Llamadas totales procesadas</div>
+                </div>
+            </div>
+
+            <div class="stats-charts-row">
+                <div class="chart-panel">
+                    <h4>Distribución de Incidentes por Agencia Requerida</h4>
+                    <div class="chart-container">
+                        <canvas id="chart-agencies"></canvas>
+                    </div>
+                </div>
+                <div class="chart-panel">
+                    <h4>Volumen de Emergencias por Hora de Registro</h4>
+                    <div class="chart-container">
+                        <canvas id="chart-hours"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PÁGINA 3: WHATSAPP WEB -->
+        <div id="page-whatsapp" class="subpage">
+            <h2 style="font-size: 1.2rem; text-transform: uppercase; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; margin-bottom: 20px; color: var(--text-primary);">
+                Enlace de Despacho Móvil - Integración WhatsApp Web
+            </h2>
+            <div class="whatsapp-grid">
+                <!-- Formulario de envío rápido -->
+                <div class="whatsapp-form-panel">
+                    <h3 style="font-size: 0.9rem; text-transform: uppercase; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; color: var(--text-secondary);">Enviar Ficha al Móvil del Cuadrante</h3>
+                    
+                    <div class="whatsapp-info-box">
+                        Esta herramienta permite formatear la información del incidente actual y enviarla inmediatamente al celular o grupo de WhatsApp del cuadrante correspondiente para agilizar el despacho en campo.
+                    </div>
+
+                    <div class="form-label-inline">
+                        <label for="wa-recipient-phone">Teléfono / Grupo Destinatario</label>
+                        <input type="text" id="wa-recipient-phone" class="form-control" placeholder="Ej. 573001234567 (incluir código de país)">
+                    </div>
+
+                    <div class="form-label-inline">
+                        <label for="wa-message-preview">Ficha de Despacho a Enviar</label>
+                        <textarea id="wa-message-preview" class="form-control" rows="12" readonly style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; background: var(--bg-main);"></textarea>
+                    </div>
+
+                    <button type="button" id="btn-send-whatsapp" class="btn" style="background-color: #25d366;">
+                        Enviar Vía WhatsApp Web
+                    </button>
+                </div>
+
+                <!-- Panel simulador / contenedor -->
+                <div class="whatsapp-iframe-panel">
+                    <div class="panel-header" style="background-color: #075e54; border-bottom-color: #128c7e;">
+                        <span>Acceso Integrado WhatsApp Web</span>
+                        <button id="btn-open-wa-tab" class="btn btn-secondary btn-small" style="background-color: #128c7e; border-color:#075e54;">Abrir en Nueva Ventana</button>
+                    </div>
+                    <div class="whatsapp-iframe-fallback">
+                        <svg class="whatsapp-logo" viewBox="0 0 24 24" fill="#25d366">
+                            <path d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984a9.96 9.96 0 001.37 5.054L2 22l5.077-1.331a9.92 9.92 0 004.93 1.314h.005c5.507 0 9.99-4.478 9.99-9.986 0-2.67-1.037-5.18-2.92-7.062A9.92 9.92 0 0012.012 2zm5.79 14.143c-.318.895-1.55 1.634-2.13 1.714-.52.072-1.2.144-3.56-.79-3.023-1.2-4.966-4.275-5.117-4.476-.15-.2-1.22-1.62-1.22-3.09 0-1.47.77-2.19 1.05-2.48.24-.26.63-.38.99-.38.12 0 .23 0 .33.01.29.01.44.02.63.48.24.58.82 2.01.89 2.16.07.15.12.33.02.53-.1.2-.15.33-.3.51-.15.18-.32.4-.46.54-.15.15-.31.31-.13.62.18.31.8 1.31 1.71 2.12.78.7 1.44 1.13 1.78 1.28.34.15.54.12.74-.11.2-.23.86-.99.1.09-1.2 1.31-1.39 1.54-.2 2.04 1.19.5 2.13.9 2.27.97.14.07.24.03.3-.06.07-.09.3-.35.45-.58.15-.23.3-.39.51-.31.21.08 1.34.63 1.58.74.24.12.39.18.45.29.06.11.06.63-.26 1.53z"/>
+                        </svg>
+                        <h3>WhatsApp Web Dispatch Center</h3>
+                        <p>
+                            Debido a las políticas de seguridad de WhatsApp (cabeceras X-Frame-Options), WhatsApp Web no permite su visualización directa embebida dentro de la aplicación.
+                        </p>
+                        <p style="font-size: 0.8rem; color: var(--text-secondary);">
+                            Utiliza el botón superior para iniciar una sesión de WhatsApp Web en una pestaña independiente. Al despachar un incidente en el panel de la izquierda, se abrirá automáticamente el chat del destinatario con el texto de la ficha listo para enviar.
+                        </p>
+                        <button type="button" class="btn" id="btn-open-wa-fallback" style="background-color: #25d366; width: auto; padding: 10px 30px;">Abrir WhatsApp Web Oficial</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PÁGINA 4: AJUSTES AVANZADOS (ADMINISTRADOR) -->
+        <div id="page-settings" class="subpage">
+            <div class="settings-grid">
+                
+                <!-- Ajustes de Sistema y Sonido -->
+                <div class="settings-section">
+                    <h3>Personalización y Parámetros Globales</h3>
+                    <div class="settings-scroll-content">
+                        
+                        <div class="form-label-inline">
+                            <label for="set-software-name">Nombre Institucional del Software</label>
+                            <input type="text" id="set-software-name" class="form-control" value="SISTEMA INTEGRADO DE DESPACHO 911 - COLOMBIA">
+                        </div>
+
+                        <div class="form-label-inline">
+                            <label for="set-logo-url">URL del Logotipo Institucional (Escudo)</label>
+                            <input type="text" id="set-logo-url" class="form-control" value="https://upload.wikimedia.org/wikipedia/commons/e/e3/Escudo_de_la_Polic%C3%ADa_Nacional_de_Colombia.svg">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-label-inline">
+                                <label for="set-default-city">Ciudad Principal de Operación</label>
+                                <select id="set-default-city" class="form-select">
+                                    <option value="Bogotá" selected>Bogotá D.C.</option>
+                                    <option value="Medellín">Medellín</option>
+                                    <option value="Cali">Cali</option>
+                                    <option value="Barranquilla">Barranquilla</option>
+                                    <option value="Cartagena">Cartagena</option>
+                                    <option value="Bucaramanga">Bucaramanga</option>
+                                    <option value="Cúcuta">Cúcuta</option>
+                                    <option value="Pereira">Pereira</option>
+                                    <option value="Ibagué">Ibagué</option>
+                                    <option value="Santa Marta">Santa Marta</option>
+                                    <option value="Villavicencio">Villavicencio</option>
+                                </select>
+                            </div>
+                            <div class="form-label-inline">
+                                <label for="set-vol-sounds">Volumen Sonidos Alerta</label>
+                                <select id="set-vol-sounds" class="form-select">
+                                    <option value="1.0">100% - Máximo</option>
+                                    <option value="0.7" selected>70% - Medio</option>
+                                    <option value="0.4">40% - Bajo</option>
+                                    <option value="0.0">Desactivado (Silencio)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <h4 style="font-size: 0.8rem; text-transform: uppercase; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; color: var(--text-secondary); margin-top: 10px;">Verificación de Sonidos de Notificación</h4>
+                        <div class="sound-test-row">
+                            <button type="button" class="btn btn-secondary btn-small" onclick="playSound('incoming')">Probar Tono Llamada</button>
+                            <button type="button" class="btn btn-secondary btn-small" onclick="playSound('dispatch')">Probar Squelch Radio</button>
+                            <button type="button" class="btn btn-secondary btn-small" onclick="playSound('siren')">Probar Sirena 911</button>
+                            <button type="button" class="btn btn-secondary btn-small" onclick="playSound('beep')">Probar Beep Corto</button>
+                        </div>
+
+                        <h4 style="font-size: 0.8rem; text-transform: uppercase; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; color: var(--text-secondary); margin-top: 10px;">Configuración Sincronización en Línea (Firebase Realtime)</h4>
+                        
+                        <div class="whatsapp-info-box" style="background-color: rgba(37,99,235,0.05); border-color: var(--accent-blue); color: #60a5fa;">
+                            Ingrese los datos de configuración de su proyecto de **Firebase Realtime Database** para sincronizar todos los ordenadores y radio-operadores de forma instantánea y en línea. Deje vacío para operar de manera local.
+                        </div>
+
+                        <div class="form-label-inline">
+                            <label for="fb-apiKey">Firebase API Key</label>
+                            <input type="text" id="fb-apiKey" class="form-control" placeholder="AIzaSy...">
+                        </div>
+                        
+                        <div class="form-label-inline">
+                            <label for="fb-databaseURL">Firebase Database URL</label>
+                            <input type="text" id="fb-databaseURL" class="form-control" placeholder="https://mi-proyecto-911-default-rtdb.firebaseio.com/">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-label-inline">
+                                <label for="fb-projectId">Firebase Project ID</label>
+                                <input type="text" id="fb-projectId" class="form-control" placeholder="mi-proyecto-911">
+                            </div>
+                            <div class="form-label-inline">
+                                <label for="fb-appId">Firebase App ID</label>
+                                <input type="text" id="fb-appId" class="form-control" placeholder="1:123456:web:abcd...">
+                            </div>
+                        </div>
+
+                        <div class="form-row" style="margin-top: 5px;">
+                            <button type="button" id="btn-save-firebase-config" class="btn" style="width: 100%;">Guardar y Vincular Servidor Nube</button>
+                            <button type="button" id="btn-clear-firebase" class="btn btn-secondary" style="width: 100%;">Volver a Modo Local</button>
+                        </div>
+                        
+                        <div class="form-row" style="margin-top: 5px;">
+                            <button type="button" id="btn-export-db" class="btn btn-secondary" style="font-size:0.75rem;">Exportar Respaldo JSON</button>
+                            <button type="button" id="btn-import-db" class="btn btn-secondary" style="font-size:0.75rem;">Importar Respaldo JSON</button>
+                            <input type="file" id="file-import-db" style="display:none;" accept=".json">
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Control de Funcionarios (1000+ Funcionarios CRUD) -->
+                <div class="settings-section">
+                    <h3>Registro Central de Funcionarios (Usuarios)</h3>
+                    <div class="user-management-toolbar">
+                        <input type="text" id="search-users-input" class="form-control" placeholder="Buscar funcionario por nombre, usuario o indicativo...">
+                        <button type="button" id="btn-open-create-user-modal" class="btn" style="width: auto; white-space: nowrap;">Añadir Funcionario</button>
+                    </div>
+                    <div class="user-table-wrapper">
+                        <table class="table-custom" id="table-users-admin">
+                            <thead>
+                                <tr>
+                                    <th>Usuario</th>
+                                    <th>Nombre Funcionario</th>
+                                    <th>Indicativo</th>
+                                    <th>Cargo</th>
+                                    <th>Rol</th>
+                                    <th style="width:100px;">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Los usuarios registrados se cargarán aquí -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 10px; text-align: right;">
+                        Total de Funcionarios Registrados: <span id="lbl-total-users-count" style="font-weight:bold; color:var(--text-primary);">0</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- DIÁLOGO/MODAL PARA CREAR/EDITAR USUARIOS -->
+    <div class="modal-overlay" id="user-modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span id="user-modal-title">Registrar Nuevo Funcionario Institucional</span>
+            </div>
+            <form id="user-form">
+                <input type="hidden" id="user-modal-mode" value="create">
+                <input type="hidden" id="user-modal-original-id">
+                
+                <div class="modal-content">
+                    <div class="form-group">
+                        <label for="user-full-name">Nombre Completo del Funcionario</label>
+                        <input type="text" id="user-full-name" class="form-control" required placeholder="Ej. Subintendente Carlos Andrés Rodríguez">
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="user-username">Nombre de Usuario (Login)</label>
+                            <input type="text" id="user-username" class="form-control" required placeholder="Ej. crodriguez">
+                        </div>
+                        <div class="form-group">
+                            <label for="user-password">Contraseña Institucional</label>
+                            <input type="password" id="user-password" class="form-control" placeholder="Fijar contraseña" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="user-code">Indicativo / Código de Estación</label>
+                            <input type="text" id="user-code" class="form-control" required placeholder="Ej. MA49, LP111">
+                        </div>
+                        <div class="form-group">
+                            <label for="user-job-title">Cargo / Departamento</label>
+                            <select id="user-job-title" class="form-select" required>
+                                <option value="Radio Operador">Radio Operador Despachador</option>
+                                <option value="Contestador de Línea">Contestador de Línea 911</option>
+                                <option value="Coordinador de Emergencia">Coordinador de Emergencia</option>
+                                <option value="Brigadista">Brigadista / Líder de Bomberos</option>
+                                <option value="Supervisor General">Supervisor General</option>
+                                <option value="Administrador TIC">Administrador TIC Gubernamental</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="user-role">Nivel de Permisos en Sistema (Rol)</label>
+                        <select id="user-role" class="form-select" required>
+                            <option value="taker">Contestador de Línea (Registro únicamente)</option>
+                            <option value="dispatcher">Radio Operador (Registro y Despacho)</option>
+                            <option value="supervisor">Coordinador / Supervisor (Acceso Estadísticas)</option>
+                            <option value="admin">Administrador (Acceso Completo y Ajustes)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" id="btn-close-user-modal" class="btn btn-secondary" style="width: auto;">Cancelar</button>
+                    <button type="submit" class="btn" style="width: auto;" id="btn-submit-user-modal">Guardar Funcionario</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DIÁLOGO DE SELECCIÓN DE UNIDAD PARA DESPACHO -->
+    <div class="modal-overlay" id="dispatch-modal-overlay">
+        <div class="modal-box" style="width: 400px;">
+            <div class="modal-header">
+                <span>Asignar Unidad al Incidente</span>
+            </div>
+            <div class="modal-content">
+                <input type="hidden" id="dispatch-target-incident-id">
+                <div class="form-group">
+                    <label for="dispatch-select-unit">Seleccionar Unidad Disponible (Código 5-08)</label>
+                    <select id="dispatch-select-unit" class="form-select">
+                        <!-- Se llena dinámicamente con las unidades disponibles -->
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btn-close-dispatch-modal" class="btn btn-secondary" style="width:auto;">Cerrar</button>
+                <button type="button" id="btn-submit-dispatch" class="btn" style="width:auto; background-color: var(--color-priority-1);">Confirmar Despacho Radial</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LIBRERÍAS EXTERNAS -->
+    <!-- Leaflet JS para Mapas -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- ChartJS para Gráficos de Estadísticas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- LÓGICA DE LA APLICACIÓN -->
+    <script src="app.js"></script>
+
+</body>
+</html>
